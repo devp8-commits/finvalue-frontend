@@ -82,7 +82,7 @@ export default function Checks({ run }: { run: Run }) {
         </ul>
       </details>
       <Actions>
-        <Button to="/" secondary>← New upload</Button>
+        <Button to={run.caseId ? `/case/${run.caseId}` : "/cases"} secondary>← Case file</Button>
         <Button to={`/run/${run.id}/weights`}>Review weights →</Button>
       </Actions>
     </Layout>

@@ -1,13 +1,17 @@
+import type { ReactNode } from "react";
 import { Navigate, Route, Routes, useParams } from "react-router-dom";
 import { Layout } from "./components/Layout";
 import { Button, PageHead } from "./components/ui";
 import type { Run } from "./lib/types";
+import { useSession } from "./services/auth";
 import { useRun } from "./state/useRun";
+import CaseFile from "./pages/CaseFile";
 import Checks from "./pages/Checks";
+import FindCase from "./pages/FindCase";
 import Ratio from "./pages/Ratio";
 import Report from "./pages/Report";
 import Signoff from "./pages/Signoff";
-import Upload from "./pages/Upload";
+import SignIn from "./pages/SignIn";
 import Weights from "./pages/Weights";
 
 const SCREENS: Record<string, (p: { run: Run }) => JSX.Element> = {
@@ -17,11 +21,23 @@ const defaultScreen = (run: Run) => (run.gate2 ? "report" : run.gate1 ? "ratio" 
 
 function NotFound() {
   return (
-    <Layout current="upload">
-      <PageHead title="Not found" lead="This run doesn't exist in this browser. Runs are kept in this browser only." />
-      <div><Button to="/">Back to upload</Button></div>
+    <Layout current="case">
+      <PageHead title="Not found" lead="This page doesn't exist, or the run or case file isn't in this browser. Runs and cases are kept in this browser only." />
+      <div><Button to="/cases">Find a case</Button></div>
     </Layout>
   );
+}
+
+/** Everything after sign-in needs a session; otherwise go back to the sign-in and KYC step. */
+function Protected({ children }: { children: ReactNode }) {
+  const session = useSession();
+  return session ? <>{children}</> : <Navigate to="/" replace />;
+}
+
+/** The sign-in page; if already signed in, go straight to finding a case. */
+function Entry() {
+  const session = useSession();
+  return session ? <Navigate to="/cases" replace /> : <SignIn />;
 }
 
 function RunRoute() {
@@ -39,9 +55,11 @@ function RunRoute() {
 export default function App() {
   return (
     <Routes>
-      <Route path="/" element={<Upload />} />
-      <Route path="/run/:id" element={<RunRoute />} />
-      <Route path="/run/:id/:screen" element={<RunRoute />} />
+      <Route path="/" element={<Entry />} />
+      <Route path="/cases" element={<Protected><FindCase /></Protected>} />
+      <Route path="/case/:caseId" element={<Protected><CaseFile /></Protected>} />
+      <Route path="/run/:id" element={<Protected><RunRoute /></Protected>} />
+      <Route path="/run/:id/:screen" element={<Protected><RunRoute /></Protected>} />
       <Route path="*" element={<NotFound />} />
     </Routes>
   );
