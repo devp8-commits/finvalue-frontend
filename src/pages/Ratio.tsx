@@ -1,6 +1,7 @@
 import { Layout } from "../components/Layout";
 import { Actions, Button, Card, PageHead, Panel, Pill, TableWrap, num, severityLabel, severityTone, td, th, verdictTone, type Tone } from "../components/ui";
 import { SAMPLE } from "../data/sample";
+import { effectiveCompanies } from "../lib/companies";
 import { METHODS, fmt, ratioPer1000, swapRatio, weightedValue } from "../lib/finance";
 import type { Run, Weights } from "../lib/types";
 import { derive } from "../state/useRun";
@@ -8,7 +9,7 @@ import { derive } from "../state/useRun";
 type Row = { name: string; wa: Weights; wb: Weights; r: number | null; approved?: boolean };
 
 export function scenarioRows(run: Run, approvedR: number): Row[] {
-  const { a, b } = SAMPLE.companies;
+  const { a, b } = effectiveCompanies(run);
   const rows: Row[] = [{ name: "approved", wa: run.weights.a, wb: run.weights.b, r: approvedR, approved: true }];
   for (const [name, w] of Object.entries(SAMPLE.scenarios)) {
     let r: number | null = null;

@@ -3,6 +3,7 @@ import { Navigate, Route, Routes, useParams } from "react-router-dom";
 import { Layout } from "./components/Layout";
 import { Button, PageHead } from "./components/ui";
 import type { Run } from "./lib/types";
+import { checksPassed } from "./lib/companies";
 import { useSession } from "./services/auth";
 import { useRun } from "./state/useRun";
 import CaseFile from "./pages/CaseFile";
@@ -45,6 +46,8 @@ function RunRoute() {
   const run = useRun(id);
   if (!run) return <NotFound />;
   if (!screen) return <Navigate to={`/run/${run.id}/${defaultScreen(run)}`} replace />;
+  // A failed check holds back the later steps: send the person back to Checks and values to correct the data.
+  if (screen !== "checks" && !checksPassed(run)) return <Navigate to={`/run/${run.id}/checks`} replace />;
   const Screen = SCREENS[screen];
   if (!Screen) return <NotFound />;
   // Ratio and sign-off open only after Gate 1, as in the engine.

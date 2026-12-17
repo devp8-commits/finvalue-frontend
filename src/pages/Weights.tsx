@@ -3,7 +3,9 @@ import { useNavigate } from "react-router-dom";
 import { Layout } from "../components/Layout";
 import { Actions, Button, Card, Field, PageHead, Panel, Pill, Problems, Stat, TableWrap, inputCls, num, td, th, type Tone } from "../components/ui";
 import { SAMPLE } from "../data/sample";
+import { effectiveCompanies } from "../lib/companies";
 import { METHODS, METHOD_NAMES, SHORT_NAMES, fmt, ratioPer1000, swapRatio, weightedValue } from "../lib/finance";
+import type { Company } from "../lib/types";
 import type { Run, Slot, Weights } from "../lib/types";
 import { approveWeights } from "../services/finvalue";
 
@@ -13,7 +15,7 @@ const toPercents = (w: Record<Slot, Weights>): Percents =>
      b: Object.fromEntries(METHODS.map((m) => [m, String(Math.round(w.b[m] * 10000) / 100)])) });
 
 /** Live value for one company, or null while the typed weights are incomplete. */
-function live(slot: Slot, p: Percents) {
+function live(slot: Slot, p: Percents, eff: Record<Slot, Company>) {
   const w = {} as Weights;
   let total = 0, ok = true;
   for (const m of METHODS) {
@@ -24,7 +26,7 @@ function live(slot: Slot, p: Percents) {
   }
   let value: number | null = null;
   if (ok && Math.abs(total - 100) < 1e-6) {
-    try { value = weightedValue(SAMPLE.companies[slot].values, w); } catch { value = null; }
+    try { value = weightedValue(eff[slot].values, w); } catch { value = null; }
   }
   return { total, value };
 }
@@ -36,7 +38,8 @@ export default function WeightsPage({ run }: { run: Run }) {
   const [confirm, setConfirm] = useState(false);
   const [problems, setProblems] = useState<string[]>();
   const locked = !!run.gate2;
-  const la = live("a", p), lb = live("b", p);
+  const eff = effectiveCompanies(run);
+  const la = live("a", p, eff), lb = live("b", p, eff);
   const r = la.value && lb.value ? swapRatio(la.value, lb.value) : null;
 
   const submit = async (e: React.FormEvent) => {
@@ -47,7 +50,7 @@ export default function WeightsPage({ run }: { run: Run }) {
   };
 
   const table = (slot: Slot) => {
-    const c = SAMPLE.companies[slot], ad = SAMPLE.advice[slot], l = slot === "a" ? la : lb;
+    const c = eff[slot], ad = SAMPLE.advice[slot], l = slot === "a" ? la : lb;
     const good = Math.abs(l.total - 100) < 1e-6;
     return (
       <div key={slot}>
@@ -88,9 +91,9 @@ export default function WeightsPage({ run }: { run: Run }) {
     const split = METHODS.filter((m) => ad.weights[m] > 0).sort((x, y) => ad.weights[y] - ad.weights[x])
       .map((m) => `${SHORT_NAMES[m]} ${Math.round(ad.weights[m] * 100)}%`).join(", ");
     return { tone: ad.confidence === "High" ? "ok" : ad.confidence === "Low" ? "warn" : "plain",
-             body: <><b>{SAMPLE.companies[s].name}</b> · confidence {ad.confidence}<br />{split}</> };
+             body: <><b>{eff[s].name}</b> · confidence {ad.confidence}<br />{split}</> };
   });
-  const changes = (["a", "b"] as const).flatMap((s) => SAMPLE.advice[s].wouldChange.map((t) => [SAMPLE.companies[s].short, t]));
+  const changes = (["a", "b"] as const).flatMap((s) => SAMPLE.advice[s].wouldChange.map((t) => [eff[s].short, t]));
 
   return (
     <Layout
@@ -119,8 +122,8 @@ export default function WeightsPage({ run }: { run: Run }) {
         <Card gate="Gate 1 · Registered Valuer approves the weights and assumptions">
           <div className="flex flex-col gap-6">{table("a")}{table("b")}</div>
           <div className="mt-5 grid gap-3.5 sm:grid-cols-3">
-            <Stat big={fmt(la.value)} label={`Relative value · ${SAMPLE.companies.a.name}`} />
-            <Stat big={fmt(lb.value)} label={`Relative value · ${SAMPLE.companies.b.name}`} />
+            <Stat big={fmt(la.value)} label={`Relative value · ${eff.a.name}`} />
+            <Stat big={fmt(lb.value)} label={`Relative value · ${eff.b.name}`} />
             <Stat big={r ? ratioPer1000(r).join(" : ") : "—"} label={<>Ratio at these weights ({r ? r.toFixed(4) : "fix the totals"})</>} />
           </div>
           <div className="max-w-md">

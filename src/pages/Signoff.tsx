@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Layout } from "../components/Layout";
-import { checkRows } from "./Checks";
+import { checkRows } from "../lib/companies";
 import { Actions, Button, Card, Field, PageHead, Panel, Pill, Problems, inputCls, type Tone } from "../components/ui";
 import { SAMPLE } from "../data/sample";
 import { DETAIL_FIELDS, type DetailKey, type Run } from "../lib/types";
