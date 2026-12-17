@@ -41,11 +41,12 @@ const now = () => {
 export type Result = { ok: true } | { ok: false; problems: string[] };
 
 /** Starts a run with the sample companies. Weights are pre-filled with the AI suggestion. */
-export async function runSample(): Promise<string> {
+export async function runSample(caseId?: string): Promise<string> {
   const id = Math.random().toString(16).slice(2, 14).padEnd(12, "0");
   const run: Run = {
     id,
     createdAt: now(),
+    ...(caseId ? { caseId } : {}),
     weights: { a: { ...SAMPLE.advice.a.weights }, b: { ...SAMPLE.advice.b.weights } },
     details: {},
     descriptions: { a: SAMPLE.companies.a.description, b: SAMPLE.companies.b.description },

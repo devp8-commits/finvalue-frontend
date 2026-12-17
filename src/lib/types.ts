@@ -69,4 +69,6 @@ export interface Run {
   descriptions: Record<Slot, string>;
   gate1?: Gate1;
   gate2?: Gate2;
+  /** The case file this valuation was run from. */
+  caseId?: string;
 }
