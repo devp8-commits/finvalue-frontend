@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { Navigate, Route, Routes, useParams } from "react-router-dom";
+import { Navigate, Route, Routes, useLocation, useParams } from "react-router-dom";
 import { Layout } from "./components/Layout";
 import { Button, PageHead } from "./components/ui";
 import type { Run } from "./lib/types";
@@ -35,10 +35,16 @@ function Protected({ children }: { children: ReactNode }) {
   return session ? <>{children}</> : <Navigate to="/" replace />;
 }
 
-/** The sign-in page; if already signed in, go straight to finding a case. */
+/**
+ * The sign-in and KYC page. Signed-in people go straight to finding a case, unless they came from
+ * Create new case, in which case they confirm sign-in and KYC first.
+ */
 function Entry() {
   const session = useSession();
-  return session ? <Navigate to="/cases" replace /> : <SignIn />;
+  const location = useLocation();
+  const newCase = !!(location.state as { newCase?: boolean } | null)?.newCase;
+  if (session && !newCase) return <Navigate to="/cases" replace />;
+  return <SignIn newCase={newCase} />;
 }
 
 function RunRoute() {

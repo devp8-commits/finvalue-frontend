@@ -4,16 +4,18 @@ import { Layout } from "../components/Layout";
 import { Actions, Button, Card, Field, PageHead, Panel, Problems, inputCls } from "../components/ui";
 import { ROLES, type Role } from "../lib/intake";
 import { signIn, useSession } from "../services/auth";
+import { createCase } from "../services/cases";
 
-export default function SignIn() {
+export default function SignIn({ newCase = false }: { newCase?: boolean }) {
   const nav = useNavigate();
   const session = useSession();
-  const [email, setEmail] = useState("");
+  // Prefill from the session so a signed-in person only re-enters the password.
+  const [email, setEmail] = useState(session?.email ?? "");
   const [password, setPassword] = useState("");
-  const [fullName, setFullName] = useState("");
-  const [pan, setPan] = useState("");
-  const [role, setRole] = useState<Role>("Registered Valuer");
-  const [ibbiRegNo, setIbbiRegNo] = useState("");
+  const [fullName, setFullName] = useState(session?.kyc.fullName ?? "");
+  const [pan, setPan] = useState(session?.kyc.pan ?? "");
+  const [role, setRole] = useState<Role>(session?.kyc.role ?? "Registered Valuer");
+  const [ibbiRegNo, setIbbiRegNo] = useState(session?.kyc.ibbiRegNo ?? "");
   const [consent, setConsent] = useState(false);
   const [problems, setProblems] = useState<string[]>();
 
@@ -22,7 +24,12 @@ export default function SignIn() {
     const res = await signIn({ email, password, consent, kyc: { fullName, pan, role, ibbiRegNo } });
     if (res.ok) {
       setProblems(undefined);
-      nav("/cases");
+      if (newCase) {
+        const { id } = createCase();
+        nav(`/case/${id}`, { replace: true });
+      } else {
+        nav("/cases");
+      }
     } else {
       setProblems(res.problems);
     }
@@ -93,7 +100,7 @@ export default function SignIn() {
           ) : (
             <span className="text-[13px] text-zinc-500">Step 1 of 8</span>
           )}
-          <Button type="submit">{session ? "Save and continue →" : "Sign in and continue →"}</Button>
+          <Button type="submit">{newCase ? "Continue to the new case →" : session ? "Save and continue →" : "Sign in and continue →"}</Button>
         </Actions>
       </form>
     </Layout>
