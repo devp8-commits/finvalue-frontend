@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { SAMPLE } from "../data/sample";
+import { checksPassed } from "../lib/companies";
 import type { Run } from "../lib/types";
 import { signOut, useSession } from "../services/auth";
 
@@ -42,15 +43,17 @@ export function Layout({ current, run, caseRef, aside, children }: { current: St
     signoff: g2,
     report: false,
   };
+  // A failed check holds back every step after Checks and values until a person corrects the data.
+  const held = !!run && !checksPassed(run);
   const reachable: Record<Step, boolean> = {
     auth: true,
     case: !!session,
     upload: !!session && !!caseId,
     checks: !!run,
-    weights: !!run,
+    weights: !!run && !held,
     ratio: !!run && g1,
     signoff: !!run && g1,
-    report: !!run,
+    report: !!run && !held,
   };
   const target = (slug: Step): string | null => {
     if (slug === "auth") return "/";
@@ -115,7 +118,7 @@ export function Layout({ current, run, caseRef, aside, children }: { current: St
             const text = `${done[slug] && !isCur ? "✓ " : ""}${label}`;
             const base = `rounded-full border px-3 py-1.5 no-underline lg:rounded-lg lg:py-2 ${cls}`;
             if (isCur || !reachable[slug] || !link) {
-              return <span key={slug} className={base} aria-current={isCur ? "step" : undefined} title={!reachable[slug] ? "Finish the earlier steps first" : undefined}>{text}</span>;
+              return <span key={slug} className={base} aria-current={isCur ? "step" : undefined} title={!reachable[slug] ? (held ? "Fix the failed checks on Checks and values first" : "Finish the earlier steps first") : undefined}>{text}</span>;
             }
             return <Link key={slug} className={base} to={link}>{text}</Link>;
           })}

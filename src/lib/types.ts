@@ -71,4 +71,24 @@ export interface Run {
   gate2?: Gate2;
   /** The case file this valuation was run from. */
   caseId?: string;
+  /** Human corrections to the company inputs, made on the Checks and values screen. */
+  patches?: Partial<Record<Slot, CompanyPatch>>;
+  corrections?: CorrectionEntry[];
+}
+
+/** Fields a person can correct. Values are per share; a value of null means "no value". */
+export interface CompanyPatch {
+  valuationDate?: string;
+  currency?: string;
+  wacc?: number;
+  terminalGrowth?: number;
+  forecastYears?: number;
+  values?: Partial<Values>;
+}
+
+export interface CorrectionEntry {
+  at: string;
+  by: string;
+  reason: string;
+  changes: string[];
 }
