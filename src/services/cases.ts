@@ -80,6 +80,18 @@ export function openCase(type: LookupType, raw: string): { id: string; created: 
   return { id, created: true };
 }
 
+/** Creates a brand-new case file with a fresh case number (FV-YEAR-NNNN) and returns its id. */
+export function createCase(): { id: string; number: string } {
+  const year = new Date().getFullYear();
+  let number = "";
+  do {
+    number = `FV-${year}-${String(Math.floor(1000 + Math.random() * 9000))}`;
+  } while (Object.values(memory).some((c) => c.type === "case" && c.number === number));
+  const id = Math.random().toString(16).slice(2, 14).padEnd(12, "0");
+  write({ ...memory, [id]: { id, type: "case", number, createdAt: stamp(), files: {} } });
+  return { id, number };
+}
+
 export function attachFile(id: string, slot: FileSlot, file: { name: string; size: number; type: string }) {
   const c = memory[id];
   if (!c) throw new Error("Unknown case");

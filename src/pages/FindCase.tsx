@@ -3,7 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { Layout } from "../components/Layout";
 import { Actions, Button, Card, PageHead, Panel, Problems, inputCls } from "../components/ui";
 import { LOOKUP_HINTS, LOOKUP_TYPES, checkLookup, type LookupType } from "../lib/intake";
-import { openCase } from "../services/cases";
+import { createCase, openCase } from "../services/cases";
 
 export default function FindCase() {
   const nav = useNavigate();
@@ -23,6 +23,12 @@ export default function FindCase() {
     nav(`/case/${id}`);
   };
 
+  const createNew = () => {
+    const { id } = createCase();
+    setProblems(undefined);
+    nav(`/case/${id}`);
+  };
+
   return (
     <Layout
       current="case"
@@ -35,6 +41,7 @@ export default function FindCase() {
             { body: <><b>Account no.</b> is the client account the valuation belongs to.</> },
             { body: <><b>Registration no.</b> is the company's registration, such as its CIN.</> },
             { tone: "ok", body: "If the number is new, a case file is opened for it in this browser." },
+            { body: <><b>No number yet?</b> Create new case gives the valuation a fresh case no. (FV-year-NNNN).</> },
           ]}
         />
       }
@@ -70,7 +77,10 @@ export default function FindCase() {
         <Problems problems={problems} />
         <Actions>
           <Button secondary to="/">← Back to sign in</Button>
-          <Button type="submit">Open case file →</Button>
+          <div className="flex flex-wrap gap-2.5">
+            <Button secondary onClick={createNew}>+ Create new case</Button>
+            <Button type="submit">Open case file →</Button>
+          </div>
         </Actions>
       </form>
     </Layout>
