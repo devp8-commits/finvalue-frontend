@@ -3,7 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { Layout } from "../components/Layout";
 import { Actions, Button, Card, PageHead, Panel, Problems, inputCls } from "../components/ui";
 import { LOOKUP_HINTS, LOOKUP_TYPES, checkLookup, type LookupType } from "../lib/intake";
-import { createCase, openCase } from "../services/cases";
+import { openCase } from "../services/cases";
 
 export default function FindCase() {
   const nav = useNavigate();
@@ -23,10 +23,10 @@ export default function FindCase() {
     nav(`/case/${id}`);
   };
 
+  // A new case starts at sign-in and KYC; the case file is created once KYC is done.
   const createNew = () => {
-    const { id } = createCase();
     setProblems(undefined);
-    nav(`/case/${id}`);
+    nav("/", { state: { newCase: true } });
   };
 
   return (
