@@ -1,11 +1,10 @@
-// Sign-in and KYC for the front end. This is a demo gate, not real authentication: any valid email
-// and a password of 8+ characters signs in, and the password is never stored. The session lives in
-// this browser's localStorage. When the FinValue server exists, replace signIn/signOut with calls to it;
-// the screens only use these functions and the useSession hook.
+// Real Supabase password authentication. KYC details remain in this browser for this prototype;
+// only the Supabase user session is used to authorize Edge Function calls.
 import { useSyncExternalStore } from "react";
 import { checkKyc, checkSignIn, type Kyc } from "../lib/intake";
+import { passwordSignIn, passwordSignOut, readSupabaseSession } from "./supabase";
 
-const KEY = "finvalue.session.v1";
+const KEY = "finvalue.session.v2";
 
 export interface Session {
   email: string;
@@ -16,30 +15,24 @@ export interface Session {
 type Listener = () => void;
 const listeners = new Set<Listener>();
 
-function read(): Session | null {
+function readKyc(): Session | null {
   try {
-    return JSON.parse(localStorage.getItem(KEY) || "null");
+    return JSON.parse(localStorage.getItem(KEY) || "null") as Session | null;
   } catch {
     return null;
   }
 }
 
-let memory: Session | null = read();
-
-function write(next: Session | null) {
-  try {
-    if (next) localStorage.setItem(KEY, JSON.stringify(next));
-    else localStorage.removeItem(KEY);
-  } catch {
-    /* storage unavailable: the session lasts for this visit only */
-  }
+let memory: Session | null = readKyc();
+function publish(next: Session | null) {
   memory = next;
-  listeners.forEach((l) => l());
+  if (next) localStorage.setItem(KEY, JSON.stringify(next));
+  else localStorage.removeItem(KEY);
+  listeners.forEach((listener) => listener());
 }
-
-function subscribe(l: Listener) {
-  listeners.add(l);
-  return () => listeners.delete(l);
+function subscribe(listener: Listener) {
+  listeners.add(listener);
+  return () => listeners.delete(listener);
 }
 
 export function useSession(): Session | null {
@@ -51,15 +44,25 @@ export type AuthResult = { ok: true } | { ok: false; problems: string[] };
 export async function signIn(input: { email: string; password: string; kyc: Kyc; consent: boolean }): Promise<AuthResult> {
   const problems = [...checkSignIn(input.email, input.password), ...checkKyc(input.kyc, input.consent)];
   if (problems.length) return { ok: false, problems };
-  const at = new Date().toISOString();
-  write({
-    email: input.email.trim(),
-    kyc: { ...input.kyc, fullName: input.kyc.fullName.trim(), pan: input.kyc.pan.trim().toUpperCase(), ibbiRegNo: input.kyc.ibbiRegNo.trim() },
-    at,
-  });
-  return { ok: true };
+  try {
+    const auth = await passwordSignIn(input.email.trim(), input.password);
+    if (!auth.access_token) return { ok: false, problems: ["Supabase did not create an authenticated session."] };
+    publish({
+      email: auth.user.email || input.email.trim(),
+      kyc: { ...input.kyc, fullName: input.kyc.fullName.trim(), pan: input.kyc.pan.trim().toUpperCase(), ibbiRegNo: input.kyc.ibbiRegNo.trim() },
+      at: new Date().toISOString(),
+    });
+    return { ok: true };
+  } catch (error) {
+    return { ok: false, problems: [(error as Error).message] };
+  }
 }
 
-export function signOut() {
-  write(null);
+export async function signOut() {
+  await passwordSignOut();
+  publish(null);
+}
+
+export function hasSupabaseAccessToken() {
+  return !!readSupabaseSession()?.access_token;
 }
