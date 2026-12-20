@@ -43,9 +43,9 @@ export default function SignIn({ newCase = false }: { newCase?: boolean }) {
           title="Before you start"
           badge="GUIDE"
           notes={[
-            { body: <><b>Sign in</b> with your work email. Your password is checked for length only in this demo.</> },
+            { body: <><b>Sign in</b> with an existing FinValue Supabase account using your work email and password.</> },
             { body: <><b>KYC</b> confirms who is using FinValue. The PAN and, for a Registered Valuer, the IBBI registration number are recorded against the valuation.</> },
-            { tone: "warn", body: <><b>Demo gate.</b> Nothing is sent to a server yet. Sign-in and KYC are kept in this browser only.</> },
+            { tone: "warn", body: <><b>Prototype KYC.</b> Supabase verifies your account. The KYC details entered here are still stored only in this browser and are not independently verified.</> },
           ]}
         />
       }
@@ -57,7 +57,7 @@ export default function SignIn({ newCase = false }: { newCase?: boolean }) {
       <form onSubmit={submit} noValidate className="flex flex-col gap-5">
         <Card>
           <h2 className="text-lg font-bold">1 · Sign in</h2>
-          <p className="text-[13px] text-zinc-500">Use the email your firm registered with FinValue.</p>
+          <p className="text-[13px] text-zinc-500">Use the email and password for an existing Supabase Auth account.</p>
           <div className="grid gap-x-5 md:grid-cols-2">
             <Field id="email" label="Work email">
               <input id="email" type="email" autoComplete="email" className={inputCls} value={email} onChange={(e) => setEmail(e.target.value)} placeholder="name@firm.com" />
